@@ -12,10 +12,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ousschat-debug-apk
-          run-id: 49998899626
+          run-id: 50005850797
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifact
-      - name: Create release
+      - name: Update release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -24,4 +24,4 @@ jobs:
           test -n "$APK"
           cp "$APK" app-debug.apk
           sha256sum app-debug.apk
-          gh release create v1.0-test app-debug.apk --repo oussoussa/ousschat-play --title "OussChat test APK" --notes "OussChat test APK"
+          gh release upload v1.0-test app-debug.apk --repo oussoussa/ousschat-play --clobber
