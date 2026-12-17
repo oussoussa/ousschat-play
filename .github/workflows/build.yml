@@ -1,0 +1,30 @@
+name: Build OussChat Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - name: App icon
+        run: |
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp store-assets/icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp store-assets/icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ousschat-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
