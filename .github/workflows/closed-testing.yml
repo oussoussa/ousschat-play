@@ -1,0 +1,61 @@
+name: Closed testing AAB
+on:
+  workflow_dispatch:
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - name: App icon
+        run: |
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp store-assets/icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp store-assets/icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+      - name: Signing keystore (from secrets, or generated once)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > android/release.keystore
+            echo "KS_PASS=$KS_PASS" >> $GITHUB_ENV
+            echo "KEY_PASS=$KEY_PASS" >> $GITHUB_ENV
+          else
+            P=$(openssl rand -base64 24)
+            keytool -genkeypair -v -keystore android/release.keystore -alias ousschat -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=Oussama Guellouza, O=OussChat, C=DZ"
+            echo "KS_PASS=$P" >> $GITHUB_ENV
+            echo "KEY_PASS=$P" >> $GITHUB_ENV
+            base64 -w0 android/release.keystore > keystore-base64.txt
+            echo "$P" > keystore-password.txt
+          fi
+      - name: Sign release bundle
+        run: |
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+            signingConfigs { release { storeFile file("../release.keystore"); storePassword System.getenv("KS_PASS"); keyAlias "ousschat"; keyPassword System.getenv("KEY_PASS") } }
+            buildTypes { release { signingConfig signingConfigs.release } }
+          }
+          EOF
+      - name: Build AAB
+        run: cd android && ./gradlew bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ousschat-closed-testing-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('keystore-base64.txt') != ''
+        with:
+          name: SAVE-THIS-keystore
+          path: |
+            keystore-base64.txt
+            keystore-password.txt
