@@ -1,0 +1,26 @@
+name: Release OussChat test APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ousschat-debug-apk
+          run-id: 49982899693
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -R artifact
+          APK=$(find artifact -name 'app-debug.apk' | head -n 1)
+          test -n "$APK"
+          cp "$APK" app-debug.apk
+          gh release create v1.0-test app-debug.apk --repo oussoussa/ousschat-play --title "OussChat test APK" --notes "OussChat test APK" || gh release upload v1.0-test app-debug.apk --repo oussoussa/ousschat-play --clobber
