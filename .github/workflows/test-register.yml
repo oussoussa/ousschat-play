@@ -5,18 +5,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect register handler
+      - name: Inspect gates
         run: |
           curl -s https://raw.githubusercontent.com/oussoussa/ouss-chat/main/server.js -o server.js
-          grep -n "register" server.js | head -n 80 || true
-          echo "--- handler context ---"
-          grep -n -A 60 "api/register" server.js | head -n 120 || true
+          grep -n -A 30 "function deviceGate" server.js | head -n 60 || true
+          grep -n -A 20 "function strongPassword" server.js | head -n 40 || true
+          grep -n -A 20 "function algeriaOnly" server.js | head -n 40 || true
+          grep -n "accountId" server.js | head -n 40 || true
           curl -s https://raw.githubusercontent.com/oussoussa/ouss-chat/main/public/index.html -o index.html
-          grep -n "api/register" index.html | head -n 20 || true
-          grep -n -B 5 -A 25 "api/register" index.html | head -n 120 || true
+          grep -n -B 8 -A 8 "acceptTerms" index.html | head -n 80 || true
       - name: POST register with DZ header
         run: |
           TS=$(date +%s)
           USER="testdz$TS"
           echo "TEST_USERNAME=$USER"
-          curl -sS -m 30 -w "\nHTTP:%{http_code} TIME:%{time_total}\n" -X POST https://ousschat.eu.org/api/register -H "Content-Type: application/json" -H "cf-ipcountry: DZ" -d "{\"username\":\"$USER\",\"password\":\"Test123456!\",\"displayName\":\"Test DZ\",\"name\":\"Test DZ\"}"
+          curl -sS -m 30 -w "\nHTTP:%{http_code} TIME:%{time_total}\n" -X POST https://ouss-chat-production.up.railway.app/api/register -H "Content-Type: application/json" -H "cf-ipcountry: DZ" -d "{\"username\":\"$USER\",\"password\":\"Test123456!\",\"name\":\"Test DZ\",\"acceptTerms\":true}"
